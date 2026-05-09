@@ -1,0 +1,981 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Luxor — Ancient Wonders</title>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@400;700&family=Cinzel:wght@400;600;700&family=Lato:ital,wght@0,300;0,400;1,300&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --gold:      #C9A84C;
+    --gold-lt:   #E8C97A;
+    --gold-dk:   #8A6A1E;
+    --sand:      #F2E4C4;
+    --sand-dk:   #D4C09A;
+    --stone:     #2A2318;
+    --stone-mid: #3D3222;
+    --stone-lt:  #5C4F35;
+    --papyrus:   #FBF5E6;
+    --red-acc:   #9B2A2A;
+    --teal:      #2A7A7A;
+    --shadow:    rgba(0,0,0,.55);
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--stone);
+    color: var(--sand);
+    font-family: 'Lato', sans-serif;
+    font-weight: 300;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ─── SCROLLBAR ─── */
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: var(--stone); }
+  ::-webkit-scrollbar-thumb { background: var(--gold-dk); border-radius: 3px; }
+
+  /* ─── HIEROGLYPH TEXTURE OVERLAY ─── */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      repeating-linear-gradient(0deg,   transparent, transparent 60px, rgba(201,168,76,.03) 60px, rgba(201,168,76,.03) 61px),
+      repeating-linear-gradient(90deg,  transparent, transparent 60px, rgba(201,168,76,.03) 60px, rgba(201,168,76,.03) 61px);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* ─── PAGES ─── */
+  .page { display: none; position: relative; z-index: 1; }
+  .page.active { display: block; animation: fadeIn .45s ease; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+
+  /* ══════════════════════════════════
+     NAV
+  ══════════════════════════════════ */
+  nav {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    background: rgba(26,20,12,.92);
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--gold-dk);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: .85rem 2rem;
+  }
+  .nav-logo {
+    font-family: 'Cinzel Decorative', serif;
+    font-size: 1.1rem;
+    color: var(--gold);
+    letter-spacing: .08em;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: .55rem;
+  }
+  .nav-logo span { font-size: 1.45rem; }
+  .nav-back {
+    display: none;
+    align-items: center;
+    gap: .4rem;
+    font-family: 'Cinzel', serif;
+    font-size: .78rem;
+    letter-spacing: .1em;
+    color: var(--gold-lt);
+    cursor: pointer;
+    text-transform: uppercase;
+    transition: color .2s;
+  }
+  .nav-back:hover { color: #fff; }
+  .nav-back svg { width: 14px; height: 14px; }
+
+  /* ══════════════════════════════════
+     HERO
+  ══════════════════════════════════ */
+  .hero {
+    position: relative;
+    height: clamp(280px, 42vh, 460px);
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+  }
+  .hero-bg {
+    position: absolute;
+    inset: 0;
+    background:
+      linear-gradient(to bottom, rgba(26,20,12,.15) 0%, rgba(26,20,12,.7) 100%),
+      linear-gradient(135deg, #1a140c 0%, #3d3222 40%, #2a2318 70%, #1a140c 100%);
+  }
+  /* Decorative sun-disk */
+  .hero-bg::after {
+    content: '';
+    position: absolute;
+    top: -80px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 320px;
+    height: 320px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(201,168,76,.22) 0%, rgba(201,168,76,.04) 55%, transparent 70%);
+  }
+  .hero-content { position: relative; z-index: 2; padding: 0 1.5rem; }
+  .hero-eyebrow {
+    font-family: 'Cinzel', serif;
+    font-size: .7rem;
+    letter-spacing: .35em;
+    color: var(--gold);
+    text-transform: uppercase;
+    margin-bottom: .9rem;
+  }
+  .hero-title {
+    font-family: 'Cinzel Decorative', serif;
+    font-size: clamp(2rem, 5.5vw, 3.8rem);
+    color: var(--sand);
+    line-height: 1.1;
+    margin-bottom: .5rem;
+    text-shadow: 0 2px 30px rgba(0,0,0,.6);
+  }
+  .hero-title em { color: var(--gold-lt); font-style: normal; }
+  .hero-subtitle {
+    font-size: clamp(.85rem, 1.8vw, 1.05rem);
+    color: var(--sand-dk);
+    letter-spacing: .04em;
+    max-width: 500px;
+    margin: 0 auto;
+  }
+  /* Horizontal decorative line */
+  .divider {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    margin: 2rem auto;
+    max-width: 340px;
+  }
+  .divider::before, .divider::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: linear-gradient(to right, transparent, var(--gold-dk));
+  }
+  .divider::after { background: linear-gradient(to left, transparent, var(--gold-dk)); }
+  .divider-icon { color: var(--gold); font-size: 1rem; flex-shrink: 0; }
+
+  /* ══════════════════════════════════
+     CONTROLS
+  ══════════════════════════════════ */
+  .controls {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 0 1.5rem 1.5rem;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem;
+    align-items: center;
+  }
+  .search-wrap {
+    position: relative;
+    flex: 1 1 240px;
+    min-width: 220px;
+  }
+  .search-wrap svg {
+    position: absolute;
+    left: 1rem;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 16px;
+    height: 16px;
+    color: var(--gold-dk);
+  }
+  #searchInput {
+    width: 100%;
+    background: rgba(255,255,255,.05);
+    border: 1px solid var(--gold-dk);
+    border-radius: 3px;
+    padding: .7rem 1rem .7rem 2.6rem;
+    color: var(--sand);
+    font-family: 'Lato', sans-serif;
+    font-size: .9rem;
+    outline: none;
+    transition: border-color .2s, background .2s;
+  }
+  #searchInput::placeholder { color: var(--stone-lt); }
+  #searchInput:focus { border-color: var(--gold); background: rgba(255,255,255,.08); }
+
+  .filter-group {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .5rem;
+  }
+  .filter-btn {
+    background: transparent;
+    border: 1px solid var(--stone-lt);
+    border-radius: 2px;
+    color: var(--stone-lt);
+    font-family: 'Cinzel', serif;
+    font-size: .65rem;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    padding: .5rem .9rem;
+    cursor: pointer;
+    transition: all .2s;
+  }
+  .filter-btn:hover { border-color: var(--gold-lt); color: var(--gold-lt); }
+  .filter-btn.active { background: var(--gold-dk); border-color: var(--gold); color: var(--sand); }
+
+  .result-count {
+    font-family: 'Cinzel', serif;
+    font-size: .7rem;
+    letter-spacing: .08em;
+    color: var(--stone-lt);
+    margin-left: auto;
+    white-space: nowrap;
+  }
+
+  /* ══════════════════════════════════
+     GRID
+  ══════════════════════════════════ */
+  .grid-wrap {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 0 1.5rem 4rem;
+  }
+  .monument-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+    gap: 1.6rem;
+  }
+
+  /* ─── CARD ─── */
+  .card {
+    position: relative;
+    border-radius: 4px;
+    overflow: hidden;
+    cursor: pointer;
+    border: 1px solid var(--stone-lt);
+    background: var(--stone-mid);
+    transition: transform .3s ease, box-shadow .3s ease, border-color .3s;
+    animation: slideUp .5s ease both;
+  }
+  .card:hover {
+    transform: translateY(-6px) scale(1.01);
+    box-shadow: 0 20px 50px rgba(0,0,0,.55), 0 0 0 1px var(--gold-dk);
+    border-color: var(--gold-dk);
+  }
+  @keyframes slideUp { from { opacity:0; transform:translateY(20px); } to { opacity:1; transform:none; } }
+
+  .card-image {
+    width: 100%;
+    height: 195px;
+    object-fit: cover;
+    display: block;
+    filter: brightness(.88) saturate(.9);
+    transition: filter .35s, transform .5s;
+  }
+  .card:hover .card-image { filter: brightness(1) saturate(1.05); transform: scale(1.04); }
+
+  .card-image-wrap { overflow: hidden; position: relative; }
+
+  .card-badge {
+    position: absolute;
+    top: .7rem;
+    right: .7rem;
+    background: rgba(26,20,12,.8);
+    border: 1px solid var(--gold-dk);
+    color: var(--gold);
+    font-family: 'Cinzel', serif;
+    font-size: .58rem;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    padding: .28rem .6rem;
+    border-radius: 2px;
+    backdrop-filter: blur(4px);
+  }
+  .card-bank-badge {
+    position: absolute;
+    top: .7rem;
+    left: .7rem;
+    background: rgba(42,122,122,.75);
+    border: 1px solid var(--teal);
+    color: #a8e0e0;
+    font-family: 'Cinzel', serif;
+    font-size: .55rem;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    padding: .25rem .55rem;
+    border-radius: 2px;
+    backdrop-filter: blur(4px);
+  }
+
+  .card-body {
+    padding: 1.1rem 1.2rem 1.3rem;
+    border-top: 1px solid rgba(201,168,76,.15);
+  }
+  .card-title {
+    font-family: 'Cinzel', serif;
+    font-size: 1.05rem;
+    font-weight: 600;
+    color: var(--gold-lt);
+    margin-bottom: .35rem;
+    line-height: 1.25;
+  }
+  .card-era {
+    font-size: .75rem;
+    color: var(--stone-lt);
+    letter-spacing: .05em;
+    margin-bottom: .6rem;
+  }
+  .card-desc {
+    font-size: .84rem;
+    color: var(--sand-dk);
+    line-height: 1.6;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .card-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: .9rem;
+    padding-top: .7rem;
+    border-top: 1px solid rgba(255,255,255,.06);
+  }
+  .card-cta {
+    font-family: 'Cinzel', serif;
+    font-size: .62rem;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+    color: var(--gold);
+    display: flex;
+    align-items: center;
+    gap: .35rem;
+    transition: gap .2s;
+  }
+  .card:hover .card-cta { gap: .6rem; }
+  .card-rating { font-size: .8rem; color: var(--gold); letter-spacing: .05em; }
+
+  .no-results {
+    grid-column: 1/-1;
+    text-align: center;
+    padding: 4rem 1rem;
+    color: var(--stone-lt);
+    font-family: 'Cinzel', serif;
+    font-size: .9rem;
+    letter-spacing: .1em;
+  }
+
+  /* ══════════════════════════════════
+     DETAIL PAGE
+  ══════════════════════════════════ */
+  .detail-hero {
+    position: relative;
+    height: clamp(280px, 45vh, 520px);
+    overflow: hidden;
+  }
+  .detail-hero-img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    filter: brightness(.6) saturate(.85);
+  }
+  .detail-hero-overlay {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(to top, rgba(26,20,12,1) 0%, rgba(26,20,12,.4) 50%, transparent 100%);
+  }
+  .detail-hero-content {
+    position: absolute;
+    bottom: 2rem;
+    left: 2rem;
+    right: 2rem;
+  }
+  .detail-badges { display: flex; gap: .55rem; margin-bottom: .8rem; flex-wrap: wrap; }
+  .badge {
+    font-family: 'Cinzel', serif;
+    font-size: .6rem;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+    padding: .3rem .7rem;
+    border-radius: 2px;
+    border: 1px solid;
+  }
+  .badge-type  { border-color: var(--gold-dk); color: var(--gold); background: rgba(138,106,30,.2); }
+  .badge-bank  { border-color: var(--teal);    color: #a8e0e0;     background: rgba(42,122,122,.2); }
+  .badge-era   { border-color: var(--stone-lt);color: var(--sand-dk); background: rgba(255,255,255,.05); }
+  .detail-title {
+    font-family: 'Cinzel Decorative', serif;
+    font-size: clamp(1.5rem, 4vw, 2.8rem);
+    color: var(--sand);
+    text-shadow: 0 2px 20px rgba(0,0,0,.7);
+    line-height: 1.15;
+  }
+
+  .detail-body {
+    max-width: 960px;
+    margin: 0 auto;
+    padding: 2.5rem 1.5rem 5rem;
+  }
+
+  /* Gallery */
+  .section-label {
+    font-family: 'Cinzel', serif;
+    font-size: .65rem;
+    letter-spacing: .28em;
+    text-transform: uppercase;
+    color: var(--gold);
+    margin-bottom: 1rem;
+    display: flex;
+    align-items: center;
+    gap: .7rem;
+  }
+  .section-label::after { content: ''; flex: 1; height: 1px; background: var(--gold-dk); opacity: .4; }
+
+  .gallery {
+    display: grid;
+    grid-template-columns: 2fr 1fr 1fr;
+    grid-template-rows: 190px 190px;
+    gap: .7rem;
+    margin-bottom: 2.8rem;
+    border-radius: 4px;
+    overflow: hidden;
+  }
+  .gallery img { width:100%; height:100%; object-fit:cover; display:block; cursor: pointer; transition: filter .3s; }
+  .gallery img:hover { filter: brightness(1.1); }
+  .gallery img:first-child { grid-row: 1/3; border-radius: 4px 0 0 4px; }
+  .gallery img:last-child  { border-radius: 0 0 4px 0; }
+
+  /* History */
+  .history-section { margin-bottom: 2.8rem; }
+  .history-section h2 {
+    font-family: 'Cinzel', serif;
+    font-size: 1.3rem;
+    font-weight: 600;
+    color: var(--gold-lt);
+    margin-bottom: 1.2rem;
+  }
+  .history-section p {
+    font-size: .95rem;
+    line-height: 1.85;
+    color: var(--sand-dk);
+    margin-bottom: 1rem;
+  }
+  .history-section p strong { color: var(--gold-lt); font-weight: 400; }
+
+  /* Facts */
+  .facts-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+    gap: 1rem;
+    margin-bottom: 2.8rem;
+  }
+  .fact-card {
+    background: var(--stone-mid);
+    border: 1px solid rgba(201,168,76,.18);
+    border-radius: 3px;
+    padding: 1.1rem;
+  }
+  .fact-label {
+    font-family: 'Cinzel', serif;
+    font-size: .58rem;
+    letter-spacing: .15em;
+    text-transform: uppercase;
+    color: var(--stone-lt);
+    margin-bottom: .35rem;
+  }
+  .fact-value {
+    font-family: 'Cinzel', serif;
+    font-size: .9rem;
+    color: var(--gold-lt);
+  }
+
+  /* Map button */
+  .map-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: .7rem;
+    background: var(--gold-dk);
+    border: 1px solid var(--gold);
+    border-radius: 3px;
+    color: var(--stone);
+    font-family: 'Cinzel', serif;
+    font-size: .75rem;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+    padding: .85rem 1.6rem;
+    cursor: pointer;
+    text-decoration: none;
+    transition: background .2s, transform .2s;
+  }
+  .map-btn:hover { background: var(--gold); transform: translateY(-2px); }
+  .map-btn svg { width: 16px; height: 16px; }
+
+  /* Footer */
+  footer {
+    border-top: 1px solid var(--stone-lt);
+    padding: 2rem 1.5rem;
+    text-align: center;
+    font-size: .75rem;
+    color: var(--stone-lt);
+    letter-spacing: .08em;
+    font-family: 'Cinzel', serif;
+  }
+  footer span { color: var(--gold-dk); }
+
+  /* ─── RESPONSIVE ─── */
+  @media (max-width: 680px) {
+    nav { padding: .7rem 1rem; }
+    .controls { padding: 0 1rem 1rem; }
+    .grid-wrap { padding: 0 1rem 3rem; }
+    .detail-hero-content { left: 1rem; right: 1rem; bottom: 1.2rem; }
+    .detail-body { padding: 1.8rem 1rem 3rem; }
+    .gallery {
+      grid-template-columns: 1fr 1fr;
+      grid-template-rows: 160px 140px 140px;
+    }
+    .gallery img:first-child { grid-row: 1/1; grid-column: 1/3; border-radius: 4px 4px 0 0; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ════════════════════════════════════
+     NAV
+════════════════════════════════════ -->
+<nav>
+  <div class="nav-logo" onclick="goHome()">
+    <span>𓂀</span> Luxor Wonders
+  </div>
+  <div class="nav-back" id="navBack" onclick="goHome()">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 12H5M12 5l-7 7 7 7"/></svg>
+    All Monuments
+  </div>
+</nav>
+
+<!-- ════════════════════════════════════
+     HOME PAGE
+════════════════════════════════════ -->
+<div class="page active" id="homePage">
+
+  <div class="hero">
+    <div class="hero-bg"></div>
+    <div class="hero-content">
+      <div class="hero-eyebrow">Upper Egypt · Est. 3200 BC</div>
+      <h1 class="hero-title">Discover <em>Ancient</em> Luxor</h1>
+      <p class="hero-subtitle">Explore the world's greatest open-air museum — temples, tombs, and timeless wonders along the Nile.</p>
+    </div>
+  </div>
+
+  <div class="divider" style="margin-top:2.2rem;">
+    <span class="divider-icon">𓋹</span>
+  </div>
+
+  <div class="controls">
+    <div class="search-wrap">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+      <input type="text" id="searchInput" placeholder="Search monuments…" oninput="applyFilters()" />
+    </div>
+
+    <div class="filter-group" id="bankFilters">
+      <button class="filter-btn active" data-bank="all"      onclick="setFilter('bank','all',this)">All Locations</button>
+      <button class="filter-btn"        data-bank="East Bank" onclick="setFilter('bank','East Bank',this)">East Bank</button>
+      <button class="filter-btn"        data-bank="West Bank" onclick="setFilter('bank','West Bank',this)">West Bank</button>
+    </div>
+
+    <div class="filter-group" id="typeFilters">
+      <button class="filter-btn active" data-type="all"    onclick="setFilter('type','all',this)">All Types</button>
+      <button class="filter-btn"        data-type="Temple" onclick="setFilter('type','Temple',this)">Temples</button>
+      <button class="filter-btn"        data-type="Tomb"   onclick="setFilter('type','Tomb',this)">Tombs</button>
+      <button class="filter-btn"        data-type="Other"  onclick="setFilter('type','Other',this)">Other</button>
+    </div>
+
+    <span class="result-count" id="resultCount"></span>
+  </div>
+
+  <div class="grid-wrap">
+    <div class="monument-grid" id="monumentGrid"></div>
+  </div>
+
+  <footer>
+    <p>𓏏 <span>Luxor Wonders</span> · A Digital Heritage Directory · Egypt 𓏏</p>
+  </footer>
+</div>
+
+<!-- ════════════════════════════════════
+     DETAIL PAGE
+════════════════════════════════════ -->
+<div class="page" id="detailPage">
+  <div class="detail-hero">
+    <img class="detail-hero-img" id="detailHeroImg" src="" alt="" />
+    <div class="detail-hero-overlay"></div>
+    <div class="detail-hero-content">
+      <div class="detail-badges" id="detailBadges"></div>
+      <h1 class="detail-title" id="detailTitle"></h1>
+    </div>
+  </div>
+
+  <div class="detail-body">
+    <div class="section-label">Gallery</div>
+    <div class="gallery" id="detailGallery"></div>
+
+    <div class="history-section">
+      <h2 id="detailHistoryTitle"></h2>
+      <div id="detailHistoryText"></div>
+    </div>
+
+    <div class="section-label">Key Facts</div>
+    <div class="facts-grid" id="detailFacts"></div>
+
+    <div class="section-label" style="margin-top:2rem;">Location</div>
+    <a id="detailMapLink" href="#" target="_blank" class="map-btn">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+      Open in Google Maps
+    </a>
+  </div>
+
+  <footer>
+    <p>𓏏 <span>Luxor Wonders</span> · A Digital Heritage Directory · Egypt 𓏏</p>
+  </footer>
+</div>
+
+<script>
+/* ═══════════════════════════════════════════════
+   DATABASE
+═══════════════════════════════════════════════ */
+const monuments = [
+  {
+    id: 1,
+    name: "Karnak Temple Complex",
+    era: "c. 2055 – 100 BC",
+    type: "Temple",
+    bank: "East Bank",
+    rating: "★★★★★",
+    shortDesc: "The largest religious building ever constructed — a 200-acre labyrinth of sanctuaries and obelisks.",
+    history: {
+      title: "The City of Temples",
+      paragraphs: [
+        "Karnak is not a single temple but an immense <strong>complex of sanctuaries, pylons, and obelisks</strong> dedicated primarily to the god Amun. Construction began during the Middle Kingdom (c. 2055 BC) and continued for over 2,000 years as successive pharaohs added their own monuments and sanctuaries.",
+        "At its height, Karnak was the most important religious center in ancient Egypt, served by over 80,000 priests, craftsmen, and servants. The <strong>Great Hypostyle Hall</strong> — a forest of 134 massive columns each up to 21 meters tall — remains one of humanity's greatest architectural achievements.",
+        "The site is connected to Luxor Temple by a 2.7 km processional Avenue of Sphinxes, used during the Opet Festival when the statues of Amun, Mut, and Khonsu were paraded along the Nile."
+      ]
+    },
+    facts: { Built: "c. 2055 BC", Dynasty: "Middle Kingdom – Roman Era", Dedicated: "Amun-Ra", Area: "≈ 200 acres", UNESCO: "1979" },
+    images: [
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/c/c4/Karnak_temple_pillars.jpg/800px-Karnak_temple_pillars.jpg",
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/3/32/Karnak_Great_Hypostyle_Hall_%28JDDM%29.jpg/800px-Karnak_Great_Hypostyle_Hall_%28JDDM%29.jpg",
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a0/Karnak_1.jpg/640px-Karnak_1.jpg",
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/f/f0/Karnak_temple_Hypostyle.jpg/640px-Karnak_temple_Hypostyle.jpg",
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/e/e0/Egypt.KarnakTemple.01.jpg/640px-Egypt.KarnakTemple.01.jpg"
+    ],
+    maps: "https://maps.google.com/?q=Karnak+Temple+Luxor+Egypt"
+  },
+  {
+    id: 2,
+    name: "Valley of the Kings",
+    era: "c. 1539 – 1075 BC",
+    type: "Tomb",
+    bank: "West Bank",
+    rating: "★★★★★",
+    shortDesc: "Royal necropolis of 63 tombs — resting place of Tutankhamun, Ramesses II, and Egypt's greatest pharaohs.",
+    history: {
+      title: "The Royal Necropolis",
+      paragraphs: [
+        "For nearly 500 years during the New Kingdom, the Valley of the Kings served as the <strong>burial ground for pharaohs and powerful nobles</strong>. Hidden in a remote desert valley on Luxor's West Bank, the site contains 63 known tombs, though archaeologists believe many more remain undiscovered.",
+        "The most celebrated discovery came in <strong>1922 when Howard Carter revealed the intact tomb of Tutankhamun (KV62)</strong>, filled with over 5,000 priceless artifacts including the famous golden death mask. The find sent shockwaves through the world and ignited global fascination with Egyptology.",
+        "The tombs are decorated with elaborate scenes from the <strong>Book of the Dead, the Amduat, and the Book of Gates</strong> — sacred texts meant to guide the pharaoh's soul through the underworld and ensure eternal life alongside the gods."
+      ]
+    },
+    facts: { Built: "c. 1539 BC", Dynasty: "18th – 20th Dynasty", Notable: "Tutankhamun KV62", Tombs: "63 discovered", UNESCO: "1979" },
+    images: [
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/e/ee/Valley_of_the_Kings_-_Egypt_%28South_Valley%29.jpg/800px-Valley_of_the_Kings_-_Egypt_%28South_Valley%29.jpg",
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/d/d3/Entrance_to_Tomb_of_Ramesses_IV.jpg/640px-Entrance_to_Tomb_of_Ramesses_IV.jpg",
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/e/ef/Tomb_of_Ramesses_I_chamber.jpg/640px-Tomb_of_Ramesses_I_chamber.jpg",
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/1/1b/Valley_of_the_Kings_aerial.jpg/640px-Valley_of_the_Kings_aerial.jpg",
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/9/9c/Ramesses_VI_tomb_paintings.jpg/640px-Ramesses_VI_tomb_paintings.jpg"
+    ],
+    maps: "https://maps.google.com/?q=Valley+of+the+Kings+Luxor+Egypt"
+  },
+  {
+    id: 3,
+    name: "Hatshepsut Temple",
+    era: "c. 1479 – 1458 BC",
+    type: "Temple",
+    bank: "West Bank",
+    rating: "★★★★★",
+    shortDesc: "Mortuary temple of Egypt's most successful female pharaoh — a masterpiece of terraced colonnades.",
+    history: {
+      title: "Temple of a Pharaoh Queen",
+      paragraphs: [
+        "<strong>Hatshepsut</strong>, one of ancient Egypt's most successful rulers, reigned for roughly 20 years as pharaoh — not merely regent — and oversaw extensive building projects and a legendary trading expedition to the Land of Punt. Her mortuary temple at Deir el-Bahari stands as her greatest architectural legacy.",
+        "The temple was designed by her architect <strong>Senenmut</strong> and features three dramatic colonnaded terraces rising from the desert floor against the sheer limestone cliffs of the Theban necropolis. Its elegant horizontal lines were revolutionary for the period and influenced Egyptian sacred architecture for centuries.",
+        "After Hatshepsut's death, her successor Thutmose III ordered her image systematically erased from temple walls — an act of damnatio memoriae that kept her largely forgotten until modern Egyptologists pieced together her extraordinary story."
+      ]
+    },
+    facts: { Built: "c. 1479 BC", Dynasty: "18th Dynasty", Builder: "Hatshepsut & Senenmut", Style: "Terraced Colonnade", UNESCO: "1979" },
+    images: [
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/5/5a/Mortuary_Temple_of_Hatshepsut.jpg/800px-Mortuary_Temple_of_Hatshepsut.jpg",
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/b/b7/Hatshepsut_temple_overview.jpg/640px-Hatshepsut_temple_overview.jpg",
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/e/e4/Deir_el_Bahari_temple.jpg/640px-Deir_el_Bahari_temple.jpg",
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/1/1c/Hatshepsut-ColossalStatue01.jpg/640px-Hatshepsut-ColossalStatue01.jpg",
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a7/Hatshepsut_temple_columns.jpg/640px-Hatshepsut_temple_columns.jpg"
+    ],
+    maps: "https://maps.google.com/?q=Hatshepsut+Temple+Deir+el-Bahari+Luxor"
+  },
+  {
+    id: 4,
+    name: "Luxor Temple",
+    era: "c. 1400 – 1200 BC",
+    type: "Temple",
+    bank: "East Bank",
+    rating: "★★★★★",
+    shortDesc: "Heart of the ancient city — built for the Opet Festival and illuminated nightly on the Nile's eastern shore.",
+    history: {
+      title: "The Southern Sanctuary",
+      paragraphs: [
+        "Standing on the east bank of the Nile in the center of modern Luxor, this magnificent temple was built primarily by <strong>Amenhotep III and Ramesses II</strong> for the annual Opet Festival — a celebration during which the statues of Amun, Mut, and Khonsu were brought by boat from Karnak to 'renew' the pharaoh's divine powers.",
+        "The temple's entrance is dominated by a grand <strong>pylon of Ramesses II</strong>, originally flanked by six colossal statues and two obelisks. One obelisk remains in situ; the other was gifted to France in 1829 and now stands in the Place de la Concorde in Paris.",
+        "Remarkably, the site has been a place of worship for over 3,400 years — first as an Egyptian temple, then as a Roman fort, then as a Coptic church, and finally as the <strong>Abu Haggag Mosque</strong>, which sits inside the temple to this day."
+      ]
+    },
+    facts: { Built: "c. 1400 BC", Dynasty: "18th – 19th Dynasty", Dedicated: "Amun", Location: "City Center", UNESCO: "1979" },
+    images: [
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/7/73/Luxor_Temple_Ramesses_II_Statues.jpg/800px-Luxor_Temple_Ramesses_II_Statues.jpg",
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/f/fe/Luxor_temple_by_night.jpg/640px-Luxor_temple_by_night.jpg",
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/e/ef/Luxor_Temple_colonnades.jpg/640px-Luxor_Temple_colonnades.jpg",
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/6/6e/Luxor_temple_overview.jpg/640px-Luxor_temple_overview.jpg",
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/4/4f/Luxor_temple_obelisk.jpg/640px-Luxor_temple_obelisk.jpg"
+    ],
+    maps: "https://maps.google.com/?q=Luxor+Temple+Egypt"
+  },
+  {
+    id: 5,
+    name: "Colossi of Memnon",
+    era: "c. 1350 BC",
+    type: "Other",
+    bank: "West Bank",
+    rating: "★★★★☆",
+    shortDesc: "Two 18-metre quartzite colossi guarding the ruined funerary temple of Amenhotep III.",
+    history: {
+      title: "Guardians of the West",
+      paragraphs: [
+        "These twin <strong>18-meter-tall quartzite statues</strong> depict Pharaoh Amenhotep III seated on his throne — originally flanking the entrance to his massive mortuary temple, now largely destroyed. Each statue weighs an estimated 720 tonnes and was carved from a single block of quartzite.",
+        "In antiquity, the northern statue was known to emit a haunting <strong>'singing' sound at dawn</strong>, caused by temperature-related expansion of cracks in the stone after a 27 BC earthquake. Greek and Roman tourists traveled from across the Mediterranean to hear the phenomenon. The sound ceased after Septimius Severus repaired the statue in 199 AD.",
+        "The name 'Memnon' was given by ancient Greek tourists who believed the statues represented the mythological <strong>Ethiopian hero Memnon</strong>, slain at Troy by Achilles, who 'sang' each morning to greet his mother Eos, goddess of the dawn."
+      ]
+    },
+    facts: { Built: "c. 1350 BC", Dynasty: "18th Dynasty", Height: "18 metres each", Weight: "≈ 720 tonnes each", Material: "Quartzite" },
+    images: [
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/5/5e/Colossi_of_Memnon_May_2015.jpg/800px-Colossi_of_Memnon_May_2015.jpg",
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/6/62/Colossi_Memnon_1.jpg/640px-Colossi_Memnon_1.jpg",
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/9/96/Colossi_of_Memnon_close.jpg/640px-Colossi_of_Memnon_close.jpg",
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/d/dc/Memnon_colossi_at_dusk.jpg/640px-Memnon_colossi_at_dusk.jpg",
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/4/46/Thebes_colossi_sunset.jpg/640px-Thebes_colossi_sunset.jpg"
+    ],
+    maps: "https://maps.google.com/?q=Colossi+of+Memnon+Luxor+Egypt"
+  },
+  {
+    id: 6,
+    name: "Valley of the Queens",
+    era: "c. 1300 – 1070 BC",
+    type: "Tomb",
+    bank: "West Bank",
+    rating: "★★★★☆",
+    shortDesc: "Over 90 tombs of queens and royal children — including the breathtaking tomb of Nefertari.",
+    history: {
+      title: "The Eternal Rest of Queens",
+      paragraphs: [
+        "Located just south of the Valley of the Kings, the <strong>Valley of the Queens (Biban el-Harim)</strong> contains over 90 tombs for royal wives, mothers, and children of the New Kingdom pharaohs. It was used from the 19th Dynasty onward when queens were given their own separate necropolis.",
+        "The jewel of the valley is the <strong>Tomb of Nefertari (QV66)</strong>, great royal wife of Ramesses II. Considered one of the finest examples of ancient Egyptian art ever discovered, its walls are covered in extraordinary full-color paintings that have been called the 'Sistine Chapel of ancient Egypt.'",
+        "After decades of conservation work to stabilize the humidity and salt damage caused by early mass tourism, the tomb reopened and now admits only a limited number of visitors daily to protect its irreplaceable paintings."
+      ]
+    },
+    facts: { Built: "c. 1300 BC", Dynasty: "19th – 20th Dynasty", Notable: "Tomb of Nefertari", Tombs: "90+", Highlight: "QV66 Paintings" },
+    images: [
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/7/7b/Valley_of_the_Queens_entrance.jpg/800px-Valley_of_the_Queens_entrance.jpg",
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/f/f3/Nefertari_tomb_painting.jpg/640px-Nefertari_tomb_painting.jpg",
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/e/ef/Valley_of_Queens_landscape.jpg/640px-Valley_of_Queens_landscape.jpg",
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/5/5a/Nefertari_Isis.jpg/640px-Nefertari_Isis.jpg",
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/b/b0/QV66_tomb_art.jpg/640px-QV66_tomb_art.jpg"
+    ],
+    maps: "https://maps.google.com/?q=Valley+of+the+Queens+Luxor+Egypt"
+  },
+  {
+    id: 7,
+    name: "Medinet Habu",
+    era: "c. 1184 – 1153 BC",
+    type: "Temple",
+    bank: "West Bank",
+    rating: "★★★★☆",
+    shortDesc: "Ramesses III's mortuary temple — the best-preserved large temple in Egypt with vivid battle reliefs.",
+    history: {
+      title: "The Fortress of Eternity",
+      paragraphs: [
+        "<strong>Medinet Habu</strong> is the mortuary temple of Ramesses III — the last great pharaoh of the New Kingdom — and is considered one of the best-preserved large temples in all of Egypt. Its massive outer walls and gate towers give it the appearance of a military fortress.",
+        "The temple's exterior walls are covered in <strong>dramatic relief carvings celebrating Ramesses III's military victories</strong>, most notably his defeat of the Sea Peoples — mysterious migrants who threatened Egypt and the entire eastern Mediterranean world around 1177 BC.",
+        "The complex also served as a refuge for the local population during times of crisis and was later used as a Coptic church. Today, much of its <strong>original vivid paint survives</strong> on the interior reliefs, offering an extraordinary glimpse into how brilliantly colored ancient Egyptian temples once appeared."
+      ]
+    },
+    facts: { Built: "c. 1184 BC", Dynasty: "20th Dynasty", Builder: "Ramesses III", Condition: "Best Preserved", Walls: "Decorated Battlements" },
+    images: [
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/c/c2/Medinet_habu_ramses_iii.jpg/800px-Medinet_habu_ramses_iii.jpg",
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/d/dc/Medinet_Habu_pylon.jpg/640px-Medinet_Habu_pylon.jpg",
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/2/2e/Medinet_Habu_columns.jpg/640px-Medinet_Habu_columns.jpg",
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/e/ef/Medinet_Habu_sea_peoples.jpg/640px-Medinet_Habu_sea_peoples.jpg",
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/f/f5/Medinet_Habu_interior.jpg/640px-Medinet_Habu_interior.jpg"
+    ],
+    maps: "https://maps.google.com/?q=Medinet+Habu+Luxor+Egypt"
+  },
+  {
+    id: 8,
+    name: "Ramesseum",
+    era: "c. 1279 – 1213 BC",
+    type: "Temple",
+    bank: "West Bank",
+    rating: "★★★★☆",
+    shortDesc: "Ramesses II's memorial temple — home to a fallen colossus that inspired Shelley's poem 'Ozymandias'.",
+    history: {
+      title: "The Temple of Ozymandias",
+      paragraphs: [
+        "The <strong>Ramesseum</strong> is the mortuary temple of Ramesses II — one of history's greatest self-promoters — built on the west bank of Luxor over the course of his 66-year reign. The complex was originally surrounded by a vast mudbrick enclosure containing storerooms, workshops, a school, and residences.",
+        "The temple's most famous feature is its <strong>fallen granite colossus of Ramesses II</strong> — once 17 meters tall and weighing over 1,000 tonnes — which lies shattered in the courtyard. This image inspired Percy Bysshe Shelley's celebrated 1818 sonnet <strong>'Ozymandias'</strong> (Ozymandias being the Greek rendering of Ramesses' throne name User-maat-Ra).",
+        "The temple walls depict the <strong>Battle of Kadesh</strong> (c. 1274 BC) — one of history's earliest documented military engagements — showing Ramesses charging into battle against the Hittites in his chariot, though the actual outcome was more of a stalemate than a decisive Egyptian victory."
+      ]
+    },
+    facts: { Built: "c. 1279 BC", Dynasty: "19th Dynasty", Builder: "Ramesses II", Famous: "Fallen Colossus", Inspired: "Ozymandias (Shelley)" },
+    images: [
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/1/1e/The_Ramesseum_-_geograph.org.uk_-_1521680.jpg/800px-The_Ramesseum_-_geograph.org.uk_-_1521680.jpg",
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/d/de/Ramesseum_colossus.jpg/640px-Ramesseum_colossus.jpg",
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/2/28/Ramesseum_columns.jpg/640px-Ramesseum_columns.jpg",
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/f/f9/Ramesseum_relief.jpg/640px-Ramesseum_relief.jpg",
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/e/e5/Ramesseum_overview.jpg/640px-Ramesseum_overview.jpg"
+    ],
+    maps: "https://maps.google.com/?q=Ramesseum+Luxor+Egypt"
+  }
+];
+
+/* ═══════════════════════════════════════════════
+   STATE
+═══════════════════════════════════════════════ */
+let activeBank = 'all';
+let activeType = 'all';
+
+/* ═══════════════════════════════════════════════
+   FILTER LOGIC
+═══════════════════════════════════════════════ */
+function setFilter(dim, val, btn) {
+  if (dim === 'bank') { activeBank = val; document.querySelectorAll('#bankFilters .filter-btn').forEach(b => b.classList.remove('active')); }
+  if (dim === 'type') { activeType = val; document.querySelectorAll('#typeFilters .filter-btn').forEach(b => b.classList.remove('active')); }
+  btn.classList.add('active');
+  applyFilters();
+}
+
+function applyFilters() {
+  const q = document.getElementById('searchInput').value.toLowerCase().trim();
+  const filtered = monuments.filter(m => {
+    const matchBank = activeBank === 'all' || m.bank === activeBank;
+    const matchType = activeType === 'all' || m.type === activeType;
+    const matchQ    = !q || m.name.toLowerCase().includes(q) || m.shortDesc.toLowerCase().includes(q);
+    return matchBank && matchType && matchQ;
+  });
+  renderGrid(filtered);
+}
+
+/* ═══════════════════════════════════════════════
+   RENDER GRID
+═══════════════════════════════════════════════ */
+function renderGrid(list) {
+  const grid = document.getElementById('monumentGrid');
+  const count = document.getElementById('resultCount');
+  count.textContent = `${list.length} monument${list.length !== 1 ? 's' : ''} found`;
+  if (!list.length) {
+    grid.innerHTML = '<p class="no-results">𓋹 No monuments match your search.</p>';
+    return;
+  }
+  grid.innerHTML = list.map((m, i) => `
+    <div class="card" onclick="openDetail(${m.id})" style="animation-delay:${i * 0.06}s">
+      <div class="card-image-wrap">
+        <img class="card-image" src="${m.images[0]}" alt="${m.name}" loading="lazy" onerror="this.src='https://via.placeholder.com/400x200/3d3222/c9a84c?text=No+Image'" />
+        <span class="card-badge">${m.type}</span>
+        <span class="card-bank-badge">${m.bank}</span>
+      </div>
+      <div class="card-body">
+        <div class="card-title">${m.name}</div>
+        <div class="card-era">${m.era}</div>
+        <div class="card-desc">${m.shortDesc}</div>
+        <div class="card-footer">
+          <span class="card-cta">Explore &nbsp;→</span>
+          <span class="card-rating">${m.rating}</span>
+        </div>
+      </div>
+    </div>
+  `).join('');
+}
+
+/* ═══════════════════════════════════════════════
+   DETAIL PAGE
+═══════════════════════════════════════════════ */
+function openDetail(id) {
+  const m = monuments.find(x => x.id === id);
+  if (!m) return;
+
+  document.getElementById('detailHeroImg').src = m.images[0];
+  document.getElementById('detailHeroImg').alt = m.name;
+  document.getElementById('detailTitle').textContent = m.name;
+
+  document.getElementById('detailBadges').innerHTML = `
+    <span class="badge badge-type">${m.type}</span>
+    <span class="badge badge-bank">${m.bank}</span>
+    <span class="badge badge-era">${m.era}</span>
+  `;
+
+  // Gallery — show images 1..4 (skip hero img[0])
+  const galleryImgs = m.images.slice(1, 5);
+  document.getElementById('detailGallery').innerHTML = galleryImgs.map((src, i) => `
+    <img src="${src}" alt="${m.name} photo ${i+2}" loading="lazy" onerror="this.src='https://via.placeholder.com/400x300/3d3222/c9a84c?text=No+Image'" />
+  `).join('');
+
+  document.getElementById('detailHistoryTitle').textContent = m.history.title;
+  document.getElementById('detailHistoryText').innerHTML = m.history.paragraphs.map(p => `<p>${p}</p>`).join('');
+
+  document.getElementById('detailFacts').innerHTML = Object.entries(m.facts).map(([k,v]) => `
+    <div class="fact-card">
+      <div class="fact-label">${k}</div>
+      <div class="fact-value">${v}</div>
+    </div>
+  `).join('');
+
+  document.getElementById('detailMapLink').href = m.maps;
+
+  showPage('detailPage');
+  document.getElementById('navBack').style.display = 'flex';
+  window.scrollTo({ top: 0, behavior: 'instant' });
+}
+
+function goHome() {
+  showPage('homePage');
+  document.getElementById('navBack').style.display = 'none';
+  window.scrollTo({ top: 0, behavior: 'instant' });
+}
+
+function showPage(id) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+/* ═══════════════════════════════════════════════
+   INIT
+═══════════════════════════════════════════════ */
+applyFilters();
+</script>
+</body>
+</html>
